@@ -12,137 +12,81 @@ function safeMenuItems() {
   return window.MENU_ITEMS || (typeof MENU_ITEMS !== 'undefined' ? MENU_ITEMS : []);
 }
 
-// ==========================================
-// 1. Google 계정 인증 및 세션 제어 모듈 (Auth)
-// ==========================================
+
+/**
+ * LABIT DEMO - 고정 관리자 인증 모듈
+ * Google 로그인 및 세션 검증 없이 DEMO_ADMIN으로 실행
+ */
 const Auth = (() => {
-  let currentUser = null;
-  const SESSION_KEY = 'labit_session_token';
-  const USER_KEY = 'labit_user_info';
+  const currentUser = {
+    id: 'DEMO_ADMIN',
+    email: 'demo@labit.local',
+    name: 'LABIT 시연 관리자',
+    role: 'ADMIN',
+    generation: 'DEMO',
+    picture: ''
+  };
 
-async function init() {
-  loadSavedSession();
-  initGoogleGIS();
-  await verifyExistingSession();
-  bindEvents();
-  updateUserUI();
-  renderSidebarNav();
+  function updateUserUI() {
+    const displayNameEl = document.getElementById('user-display-name');
+    const statusTextEl = document.getElementById('user-status-text');
+    const roleBadgeEl = document.getElementById('user-role-badge');
+    const avatarContainer = document.getElementById('user-avatar-container');
+    const authBtnContainer = document.getElementById('auth-btn-container');
+    const loginModal = document.getElementById('login-modal');
 
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
-}
-
-  function bindEvents() {
-    document.addEventListener('click', (e) => {
-      const loginBtn = e.target.closest('#auth-btn');
-      if (loginBtn && !currentUser) {
-        e.preventDefault();
-        openLoginModal();
-        return;
-      }
-
-      const closeBtn = e.target.closest('#modal-close-btn');
-      if (closeBtn) {
-        e.preventDefault();
-        closeLoginModal();
-        return;
-      }
-
-      const modal = document.getElementById('login-modal');
-      if (modal && e.target === modal) {
-        closeLoginModal();
-      }
-    });
-  }
-
-  function loadSavedSession() {
-    // 브라우저에 저장된 사용자 정보만으로 로그인 상태를 인정하지 않는다.
-    // 서버 세션 검증이 성공한 경우에만 currentUser를 설정한다.
-    if (!localStorage.getItem(SESSION_KEY)) {
-      localStorage.removeItem(USER_KEY);
+    if (displayNameEl) {
+      displayNameEl.textContent = currentUser.name;
     }
-    currentUser = null;
-  }
 
-  function initGoogleGIS() {
-    const cfg = safeConfig();
-    if (!cfg.GOOGLE_CLIENT_ID || cfg.GOOGLE_CLIENT_ID.trim() === '') return;
+    if (statusTextEl) {
+      statusTextEl.textContent = 'DEMO MODE';
+    }
 
-    if (window.google && window.google.accounts) {
-      window.google.accounts.id.initialize({
-        client_id: cfg.GOOGLE_CLIENT_ID.trim(),
-        callback: handleCredentialResponse,
-        hosted_domain: cfg.ALLOWED_DOMAIN || 'yanggok.hs.kr',
-        auto_select: false
-      });
+    if (roleBadgeEl) {
+      roleBadgeEl.textContent = 'ADMIN';
+      roleBadgeEl.className =
+        'px-1.5 py-0.5 text-[10px] font-bold rounded uppercase badge-admin';
+    }
+
+    if (avatarContainer) {
+      avatarContainer.innerHTML = '<span>DE</span>';
+    }
+
+    if (authBtnContainer) {
+      authBtnContainer.innerHTML = `
+        <span class="px-3 py-1.5 text-xs font-semibold
+          text-emerald-700 bg-emerald-50 rounded-lg">
+          DEMO 관리자
+        </span>
+      `;
+    }
+
+    if (loginModal) {
+      loginModal.classList.add('hidden');
+      loginModal.style.display = 'none';
+    }
+
+    if (window.lucide) {
+      window.lucide.createIcons();
     }
   }
 
-  
-async function openLoginModal() {
-  const modal = document.getElementById('login-modal');
-  const errEl = document.getElementById('login-error-msg');
-
-  if (errEl) errEl.classList.add('hidden');
-
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
+  async function init() {
+    updateUserUI();
   }
 
-  const cfg = safeConfig();
-
-  if (!cfg.GOOGLE_CLIENT_ID || cfg.GOOGLE_CLIENT_ID.trim() === '') {
-    showLoginError('Google Client ID가 설정되지 않았습니다. [관리자 설정] 메뉴에서 먼저 등록해 주세요.');
-    return;
+  function getUser() {
+    return currentUser;
   }
 
-  // Google SDK 로딩 대기 (최대 10초)
-  let attempts = 0;
-
-  while (
-    !(window.google &&
-      window.google.accounts &&
-      window.google.accounts.id) &&
-    attempts < 100
-  ) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    attempts++;
+  function getUserRole() {
+    return 'ADMIN';
   }
 
-  if (!(window.google &&
-        window.google.accounts &&
-        window.google.accounts.id)) {
-    showLoginError('Google 로그인 SDK 로딩에 실패했습니다. 네트워크 연결을 확인해 주세요.');
-    return;
+  function openLoginModal() {
+    // DEMO에서는 로그인 불필요
   }
-
-  try {
-    initGoogleGIS();
-
-    const btnContainer = document.getElementById('g_id_onload_button');
-
-    if (btnContainer) {
-      btnContainer.innerHTML = '';
-
-      window.google.accounts.id.renderButton(
-        btnContainer,
-        {
-          theme: 'outline',
-          size: 'large',
-          width: 280,
-          text: 'signin_with',
-          shape: 'pill'
-        }
-      );
-    }
-  } catch (err) {
-    console.error('[LABIT Google Login Error]', err);
-    showLoginError('Google 로그인 초기화에 실패했습니다: ' + err.message);
-  }
-}
-
 
   function closeLoginModal() {
     const modal = document.getElementById('login-modal');
@@ -152,179 +96,28 @@ async function openLoginModal() {
     }
   }
 
-  async function handleCredentialResponse(response) {
-    if (!response || !response.credential) {
-      showLoginError('Google 로그인 자격 증명을 취득하지 못했습니다.');
-      return;
-    }
-
-    const idToken = response.credential;
-    showLoginLoading(true);
-
-    try {
-      const result = await API.post('auth/verifyToken', { idToken: idToken });
-
-      if (result.success && result.data) {
-        currentUser = result.data.user;
-        const sessionToken = result.data.sessionToken;
-
-        localStorage.setItem(SESSION_KEY, sessionToken);
-        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
-
-        updateUserUI();
-
-        // 로그인한 사용자 권한에 맞춰 메뉴 다시 생성
-        if (window.renderSidebarNav) window.renderSidebarNav();
-        if (window.renderMobileNav) window.renderMobileNav();
-
-        closeLoginModal();
-
-        if (window.navigateTo) window.navigateTo('dashboard');
-      } else {
-        showLoginError(result.message || '인증 검증에 실패했습니다.');
-      }
-    } catch (err) {
-      showLoginError('서버 인증 처리 중 오류가 발생했습니다: ' + err.message);
-    } finally {
-      showLoginLoading(false);
-    }
-  }
-
-  async function verifyExistingSession() {
-    const cfg = safeConfig();
-    const sessionToken = localStorage.getItem(SESSION_KEY);
-    if (!sessionToken || !cfg.GAS_API_URL) return;
-
-    try {
-      const result = await API.post('auth/checkSession', { sessionToken: sessionToken });
-      if (result.success && result.data && result.data.valid) {
-        currentUser = result.data.user;
-        localStorage.setItem(USER_KEY, JSON.stringify(currentUser));
-      } else {
-        logout(false);
-      }
-    } catch (e) {
-      console.warn('[LABIT Auth] 세션 재검증 실패:', e);
-    } finally {
-      updateUserUI();
-    }
-  }
-
-  function logout(userInitiated = true) {
-    const cfg = safeConfig();
-    const sessionToken = localStorage.getItem(SESSION_KEY);
-    if (sessionToken && cfg.GAS_API_URL && userInitiated) {
-      API.post('auth/logout', { sessionToken: sessionToken }).catch(() => {});
-    }
-
-    currentUser = null;
-    localStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(USER_KEY);
-
+  function logout() {
+    // DEMO에서는 로그아웃할 수 없음
     updateUserUI();
-
-    if (userInitiated && window.navigateTo) {
-      window.navigateTo('dashboard');
-    }
   }
 
-  function updateUserUI() {
-    const displayNameEl = document.getElementById('user-display-name');
-    const statusTextEl = document.getElementById('user-status-text');
-    const roleBadgeEl = document.getElementById('user-role-badge');
-    const avatarContainer = document.getElementById('user-avatar-container');
-    const authBtnContainer = document.getElementById('auth-btn-container');
-
-    if (currentUser) {
-      if (displayNameEl) displayNameEl.textContent = currentUser.name;
-      if (statusTextEl) statusTextEl.textContent = currentUser.email;
-
-      if (roleBadgeEl) {
-        roleBadgeEl.textContent = currentUser.role;
-        roleBadgeEl.className = `px-1.5 py-0.5 text-[10px] font-bold rounded uppercase ${
-          currentUser.role === 'ADMIN' ? 'badge-admin' : 'badge-member'
-        }`;
-      }
-
-      if (avatarContainer) {
-        if (currentUser.picture) {
-          avatarContainer.innerHTML = `<img src="${currentUser.picture}" alt="Profile" class="w-full h-full object-cover">`;
-        } else {
-          const initials = currentUser.name ? currentUser.name.substring(0, 2) : 'YG';
-          avatarContainer.innerHTML = `<span>${initials}</span>`;
-        }
-      }
-
-      if (authBtnContainer) {
-        authBtnContainer.innerHTML = `
-          <button onclick="Auth.logout()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all shadow-xs flex items-center space-x-1 cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span>로그아웃</span>
-          </button>
-        `;
-      }
-    } else {
-      if (displayNameEl) displayNameEl.textContent = '게스트';
-      if (statusTextEl) statusTextEl.textContent = '로그인이 필요합니다';
-      
-      if (roleBadgeEl) {
-        roleBadgeEl.textContent = 'GUEST';
-        roleBadgeEl.className = 'px-1.5 py-0.5 text-[10px] font-bold rounded uppercase badge-guest';
-      }
-
-      if (avatarContainer) avatarContainer.innerHTML = `<span>YG</span>`;
-
-      if (authBtnContainer) {
-        authBtnContainer.innerHTML = `
-          <button id="auth-btn" class="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-labit-primary to-emerald-600 hover:from-emerald-600 hover:to-teal-700 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 flex items-center space-x-1.5 cursor-pointer">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>로그인</span>
-          </button>
-        `;
-      }
-    }
-
-    if (window.lucide) lucide.createIcons();
+  function initGoogleGIS() {
+    // Google Identity Services 사용 안 함
   }
-
-  function showLoginError(msg) {
-    const errEl = document.getElementById('login-error-msg');
-    if (errEl) {
-      errEl.textContent = msg;
-      errEl.classList.remove('hidden');
-    }
-  }
-
-  function showLoginLoading(isLoading) {
-    const btnContainer = document.getElementById('g_id_onload_button');
-    if (!btnContainer) return;
-
-    if (isLoading) {
-      btnContainer.innerHTML = `
-        <div class="flex items-center space-x-2 text-xs font-semibold text-labit-primary py-3">
-          <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-          <span>서버 토큰 검증 중...</span>
-        </div>
-      `;
-      if (window.lucide) lucide.createIcons();
-    }
-  }
-
-  function getUser() { return currentUser; }
-  function getUserRole() { return currentUser ? currentUser.role : 'GUEST'; }
 
   return {
-    init: init,
-    openLoginModal: openLoginModal,
-    closeLoginModal: closeLoginModal,
-    logout: logout,
-    getUser: getUser,
-    getUserRole: getUserRole,
-    initGoogleGIS: initGoogleGIS
+    init,
+    getUser,
+    getUserRole,
+    openLoginModal,
+    closeLoginModal,
+    logout,
+    initGoogleGIS
   };
 })();
 
 window.Auth = Auth;
+
 
 
 // ==========================================
