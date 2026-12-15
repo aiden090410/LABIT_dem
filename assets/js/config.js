@@ -1,23 +1,20 @@
+
 /**
- * LABIT - 글로벌 설정 및 환경 변수
+ * LABIT DEMO - 글로벌 설정
  */
 window.CONFIG = {
-  APP_NAME: 'LABIT',
+  APP_NAME: 'LABIT DEMO',
   VERSION: '1.0.0',
   ALLOWED_DOMAIN: 'yanggok.hs.kr',
-  
-  // GAS Web App 배포 URL
-  GAS_API_URL: 'https://labit-api.ayden090410.workers.dev',
-  
-  // Google OAuth 2.0 Client ID
-  GOOGLE_CLIENT_ID: '20979828869-0mbv7uonhcdu9ivdgntkcdg8k3hb4msr.apps.googleusercontent.com'
+
+  // 시연용 Cloudflare Worker
+  GAS_API_URL: 'https://labit-demo-api.ayden090410.workers.dev'
 };
 
-// 호환성을 위한 하위 참조 변수
 const CONFIG = window.CONFIG;
 
 /**
- * 기본 9개 메뉴 데이터 구조 및 접근 권한 설정
+ * 메뉴 데이터
  */
 window.MENU_ITEMS = [
   { id: 'dashboard', name: '대시보드', icon: 'layout-dashboard', implemented: true, minRole: 'MEMBER' },
@@ -32,10 +29,6 @@ window.MENU_ITEMS = [
 ];
 
 const MENU_ITEMS = window.MENU_ITEMS;
-// 관리자가 브라우저에서 변경한 비밀이 아닌 연결 설정을 복원한다.
-try {
-  const saved = JSON.parse(localStorage.getItem('labit_public_config') || '{}');
-  if (saved.GAS_API_URL) window.CONFIG.GAS_API_URL = saved.GAS_API_URL;
-  if (saved.GOOGLE_CLIENT_ID) window.CONFIG.GOOGLE_CLIENT_ID = saved.GOOGLE_CLIENT_ID;
-} catch (e) { console.warn('[LABIT] 저장된 공개 설정을 읽지 못했습니다.', e); }
-window.CONFIG.GAS_API_URL = String(window.CONFIG.GAS_API_URL || '').trim();
+
+window.CONFIG.GAS_API_URL =
+  String(window.CONFIG.GAS_API_URL || '').trim();
