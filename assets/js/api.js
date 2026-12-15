@@ -1,6 +1,7 @@
 
 /**
- * LABIT - GAS 백엔드 통신 API
+ * LABIT DEMO - GAS 백엔드 통신 API
+ * 로그인 및 세션 토큰 없이 DEMO 백엔드에 요청
  * 공통 등록 로딩 이벤트 지원
  */
 const API = (() => {
@@ -11,7 +12,6 @@ const API = (() => {
     return configObj.GAS_API_URL || '';
   }
 
-  // 로딩 시작
   function beginLoading(action) {
     loadingCount++;
     window.dispatchEvent(new CustomEvent('labit:loading', {
@@ -23,7 +23,6 @@ const API = (() => {
     }));
   }
 
-  // 로딩 종료
   function endLoading(action) {
     loadingCount = Math.max(0, loadingCount - 1);
     window.dispatchEvent(new CustomEvent('labit:loading', {
@@ -46,12 +45,8 @@ const API = (() => {
       };
     }
 
-    const sessionToken = localStorage.getItem('labit_session_token');
+    // DEMO에서는 로그인 세션을 사용하지 않음
     const requestData = { ...payload, action };
-
-    if (sessionToken && action !== 'auth/verifyToken') {
-      requestData.sessionToken = sessionToken;
-    }
 
     const showLoading = method === 'POST';
 
@@ -108,15 +103,12 @@ const API = (() => {
 
       const elapsed = Math.round(performance.now() - requestStart);
 
-      console.log(`[LABIT API] ${action}: ${elapsed}ms`);
+      console.log(`[LABIT DEMO API] ${action}: ${elapsed}ms`);
 
       return result;
 
     } catch (error) {
-      console.error('[LABIT API Error]', error);
-      console.warn(
-        `[LABIT API] ${action} 요청 실패 (${Math.round(performance.now() - requestStart)}ms)`
-      );
+      console.error('[LABIT DEMO API Error]', error);
 
       return {
         success: false,
